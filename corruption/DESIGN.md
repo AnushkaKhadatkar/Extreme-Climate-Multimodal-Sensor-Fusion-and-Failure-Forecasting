@@ -254,3 +254,31 @@ all 13 now-available alphas (see module docstring), not toward this crossing poi
 
 Logs: `fog_sweep_logs/fog_sev_*.log` (coarse) and `fog_sweep_logs/fog_refined_*.log` (refined), both gitignored
 (run output, same convention as `baseline/output/`) -- numbers captured here instead.
+
+## 10. Severity schedules, sequence structure and the three schedule-dependent metrics (CPU side, 2026-11-25)
+
+Shipped: `corruption/sequences.py` (STF sequences from `ImageSets/id_mapping.csv`, seconds only through an explicit `fps`),
+`corruption/schedule.py` (`Episode`: onset, linear rise, hold, linear fall, peak; offset is the "sensor returns" instant),
+`corruption/metrics.py` (failure lead time, recovery time, worst-decile AP as operational definitions of the one-line
+targets in `context.md` section 4), 13 CPU tests (`corruption/tests/test_schedule_metrics.py`; 36 pass in the package). No GPU,
+no model, no result: these are tools, and the metric definitions are PROPOSALS to confirm with the team and advisor before any
+number is reported (what "AP" means on a few frames is the main open point: the functions take a per-frame quality series).
+
+**Finding that constrains option 3 (answers section 7 item 4 in part).** `python -m corruption.sequences
+baseline/data/kitti_format/ImageSets/id_mapping.csv`:
+
+| Split | frames | sequences | labelled frames per sequence (median / max) | gap between neighbouring labelled frames, in STF frame numbers (min / median) |
+| --- | --- | --- | --- | --- |
+| train | 3469 | 614 | 4 / 40 | 10 / 100 |
+| val | 781 | 200 | 3 / 31 | 10 / 100 |
+| test_clear | 1847 | 277 | 4 / 61 | 10 / 100 |
+| test_light_fog | 946 | 131 | 3 / 51 | 10 / 100 |
+| test_dense_fog | 786 | 50 | 9 / 100 | 10 / 20 |
+
+The labelled frames are sparse samples of longer recordings, not a continuous stream, so a schedule can only be sampled at a
+handful of points per sequence. The frame rate in seconds is NOT confirmed (it is not in our converted data); if STF frame
+numbers are at 10 Hz, a gap of 100 is 10 s and a typical sequence spans well under a minute. The context.md target "median lead
+time >= 60 s" would then be unmeasurable on most sequences with the real labelled frames, and the options are (a) confirm the
+frame rate and the target's definition with the advisor, (b) build the time axis synthetically (apply a schedule across
+frames of one sequence treated as consecutive, which is a statement about the engine and not about real time), or (c) use the
+long dense-fog sequences only. This is a protocol decision, not something to choose silently.
