@@ -706,6 +706,26 @@ is reported but **is not claimed as a stability benefit** (advisor).
 
 Not done yet at the time of writing.
 
+### Amendment, 2026-11-25 15:22 local: smallest effect worth claiming (agreed by the team, before any gate comparison)
+
+State when written: the only two-failure results on disk are the launch smoke test of **one gated model** (M5p seed 666,
+clean and `lidar_fog+cam_blur` at 0.5, on val and test_clear). No M4bp two-failure result and no seed 333/444/555 run
+exists, so **no gate-vs-no-gate gap on the grid had been computed or seen**. Everything above stands, with two additions
+to the decision on the two primary endpoints:
+
+1. **Smallest effect.** "Helps" (or "hurts") needs both: the 97.5% interval excludes 0 in that direction, **and** the mean
+   paired gap over the 6 seeds is at least **1.0 AP** (endpoint 1) or **0.01 ECE** (endpoint 2) in that direction. An
+   interval that excludes 0 with a smaller mean gap is **inconclusive**, described as "a consistent difference below the
+   smallest effect we claim", with the numbers.
+2. **Calibration with an AP cost.** A calibration "helps" counts only if the mean AP gap of endpoint 1 (M5p minus M4bp) is
+   **not below -1.0 AP**. If ECE meets its rule but the gated model is more than 1.0 AP worse, the result is reported as a
+   **trade-off**, not as a success. If it is worse by 1.0 AP or less, the calibration gain is claimed with the AP cost
+   stated next to it.
+
+Correction to the power statement above: with 6 pairs, an AP spread near 1 AP and the 97.5% interval, the design has
+about 80% power only for gaps of about **1.7 AP** or more (not 1.5), so a true gain between 1.0 and 1.7 AP will likely
+come out inconclusive. Both thresholds are judgment calls (the ungated model alone moved 0.74-1.85 AP between seeds).
+
 ---
 
 ## Status after these runs
