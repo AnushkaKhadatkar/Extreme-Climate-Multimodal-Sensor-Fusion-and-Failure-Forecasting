@@ -624,6 +624,54 @@ Evidence: `run_logs/2026-11-15_M5p_seed111/`, `..._M4bp_seed111/`, `..._M5p_seed
 
 ---
 
+## 2026-11-25: advisor's hint, and the plan for "do the reliability scores track degradation?" (written BEFORE any result)
+
+Advisor's reply (Prof. Shim) to our three-direction question: three seeds are not enough to claim either a gate gain or a
+stability benefit; **first check whether the reliability scores track degradation; if they do, option 2 (scores as
+monitors for degradation / failure forecasting) is the strongest claim, and option 3 (the corruption engine, two sensors
+degraded) tells us whether the gate helps.** So the gate is not our headline claim, and the "more consistent across
+seeds" observation is not to be written up as a stability benefit.
+
+Question: do `r_lidar` and `r_cam` (the per-frame reliability estimators) move monotonically with a controlled
+degradation dose, flag the individual frames the detector actually fails on, and keep quiet when the detector is not
+harmed? Everything so far used one severity per failure (probe v1 / v3) and medians; this needs a dose-response.
+
+Design (no retraining; clear **val** split, 781 frames, so no test split is used to explore; synthetic corruptions plus
+the physical-fog simulator of `corruption/fog.py`, lidar only):
+- Models: best-on-val checkpoint of the 3 M5p seeds (666 ep 61, 111 ep 71, 222 ep 69; gate on) and the 3 M4bp seeds
+  (666 ep 59, 111 ep 68, 222 ep 61; no gate, so `r` is computed and logged but does not drive attention: shows whether
+  tracking is a property of the estimators or of the gate). M5p is the primary; every seed is reported separately.
+- Channels, severity s in {0, 0.1, 0.25, 0.5, 0.75, 1.0} (0 is identical to clean and is checked): `cam_blur` (Gaussian
+  sigma 25*s px), `cam_dark` (brightness 1-0.95*s), `cam_haze` (contrast 1-0.6*s, offset 0.5*s), `cam_occlusion` (grey
+  patch, area 0.8*s), `lidar_sparse` (keep fraction 0.02^s), `lidar_fog` (Hahner simulator via `corruption/fog.py`, s is
+  the channel's own index into the 13 LUT alphas 0.005-0.2; s=0.5 is alpha 0.06, near real dense fog). Of these,
+  blur and dark were in M5p/M4bp's photometric dropout training; haze, occlusion (a different shape), fog and
+  lidar_sparse as a graded dose were not; real fog never was.
+- Measured per (model, seed, channel, severity): the per-frame `r_lidar`, `r_cam`, `cam_weight` (`M1_RELIABILITY_LOG`),
+  moderate Car 3D AP, and each frame's Car recall at 3D IoU 0.5 (greedy match, the `eval_calibration.py` definition).
+  Real fog (test_light_fog, test_dense_fog) is the non-synthetic anchor, taken from the existing reliability logs.
+- Statistics: (1) dose-response: Spearman rho between `r` and s over all frames x severities, and the median and IQR of
+  `r` per severity; (2) detection of the onset: AUROC of `1 - r` for separating the same frames at severity s from
+  severity 0 (paired, 781 frames); (3) does `r` flag *which* frames fail, beyond knowing the dose: within one severity,
+  Spearman rho between `r` and per-frame Car recall (frames with at least one GT Car), and AUROC of `r` for "frame recall
+  >= 0.5"; (4) harm: AP and mean recall per severity next to `r`, so a blind spot is classed as harmful (AP falls and `r`
+  does not) or harmless (neither moves). 95% CIs: bootstrap over frames (2000 resamples) within each seed; seeds are
+  never pooled into one CI, only compared (3 seeds can show whether the direction agrees, not estimate a spread).
+- Decision rule, fixed now. The sensor's `r` **tracks** a channel when, in all three M5p seeds, rho(r, s) <= -0.5 and the
+  AUROC of `1 - r` at s = 1.0 is >= 0.9 and at s = 0.5 is >= 0.8. It is **blind** to that channel when |rho| < 0.2 in
+  every seed. Anything else is **partial** and is reported with the numbers, not rounded up. The own-sensor check is the
+  claim (`r_cam` on camera channels, `r_lidar` on lidar channels); cross-effects (does `r_cam` move for a lidar failure)
+  are reported but not part of the rule. A blind channel counts as a **harmful blind spot** if the median AP drop at
+  s = 1.0 is >= 3 AP, harmless otherwise. The per-frame result (3) is secondary and is **not** part of the "tracks" rule; a
+  sensor can track the dose and still fail to flag the individual frames, and that goes in the report either way.
+- What this cannot show: it does not test failure *forecasting* (lead time before a failure needs the severity schedule
+  of `corruption/DESIGN.md` section 4); it is val, one checkpoint per seed, and the corruptions are ours (one fog
+  simulator, lidar side only; the camera is not fogged, so a physical camera fog channel is still missing).
+
+Not done yet at the time of writing.
+
+---
+
 ## Status after these runs
 
 M3, M4, M4b, M5, M5p and M4bp are complete, now with **three seeds each for the M5p/M4bp pair**, the baseline's ECE
