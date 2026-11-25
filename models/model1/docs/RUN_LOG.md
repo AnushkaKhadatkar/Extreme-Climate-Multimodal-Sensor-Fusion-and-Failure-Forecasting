@@ -672,6 +672,42 @@ Not done yet at the time of writing.
 
 ---
 
+## 2026-11-25: plan for the two-failure test and three more seed pairs (written BEFORE either is run)
+
+Follows the entry above (the advisor's option 3, in its small form). Written while the single-sensor reliability sweep was
+still running and **before any of its per-condition results were read**. No two-failure grid result exists for any of the
+M5p / M4bp checkpoints. Already seen, for honesty: the real-split AP/ECE gaps of seeds 666/111/222, and probe v1's one
+two-failure condition on the older M4b / M5 models.
+
+**Two-failure grid** (`tools/eval_combo.py`, `tools/run_two_failure.sh`): a lidar failure {`lidar_fog`, `lidar_sparse`}
+together with a camera failure {`cam_blur`, `cam_occlusion`}, both at severity {0.5, 1.0} = 8 conditions, plus clean. Each
+sensor gets exactly the corruption it gets alone in the single-sensor sweep (same per-frame random draws), so a combined
+condition is the composition of the two single ones. All synthetic; the fog channel is a physical simulation of lidar fog
+only; the camera failures are ours.
+
+**Seeds:** exactly three more pairs, seeds **333, 444, 555** (6 per configuration with 666, 111, 222). Team decision
+(3 more rather than 5). No seed is added, dropped or swapped after results are seen; a run that crashes is resumed or
+rerun with the same seed. Same code, configs, data and protocol as the earlier seeds (checked: no diff since commit
+`f170ce4` in `rgfusion/`, `configs/`, the training/eval scripts or `baseline/scripts`), fp32, two runs side by side as
+for seeds 111/222, run from a frozen snapshot of the repo so later development cannot change them.
+
+**Gate question, primary endpoints** (the only ones a "the gate helps / hurts" sentence may rest on), on **test_clear**
+(1,847 frames, not used to select anything), over the 8 two-failure conditions, one number per seed pair:
+1. AP: mean over the 8 conditions of (M5p minus M4bp) moderate Car 3D AP;
+2. calibration (the thesis metric): mean over the 8 conditions of (M4bp ECE minus M5p ECE), positive = the gate is better.
+Test: paired t interval over the 6 seed pairs, each endpoint at 97.5% (two endpoints, Bonferroni). **Helps** on a metric if
+the interval excludes 0 in the gate's favour, **hurts** if it excludes 0 against it, otherwise **inconclusive**, reported
+with the interval. With a seed-to-seed spread near 1 AP (estimated from only 3 seeds) this design can be expected to see an
+AP gap of roughly 1.5 AP or more; an inconclusive result does not show that the gate has no effect.
+
+**Secondary, descriptive only:** the same grid on clear val (seeds 666/111/222 first), per-condition gaps, severity 1.0 vs
+0.5, and the real-split (clear / light / dense fog) AP and ECE gaps over all 6 seeds. The across-seed spread of M5p vs M4bp
+is reported but **is not claimed as a stability benefit** (advisor).
+
+Not done yet at the time of writing.
+
+---
+
 ## Status after these runs
 
 M3, M4, M4b, M5, M5p and M4bp are complete, now with **three seeds each for the M5p/M4bp pair**, the baseline's ECE
