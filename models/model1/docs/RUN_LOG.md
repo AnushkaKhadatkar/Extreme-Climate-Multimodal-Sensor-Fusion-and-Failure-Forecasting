@@ -808,6 +808,10 @@ Evidence: `run_logs/2026-11-25_reliability_tracking/` (per-condition logs, ECE j
 
 ## Status after these runs
 
+**Update 2026-11-26:** the paragraphs below describe 2026-11-16. Since then the reliability-tracking sweep is done (entry
+above), and seven seed pairs of the two-failure gate comparison are running (finish expected about 2026-11-27 evening).
+Summary for the team: `EVIDENCE_SHEET.md`.
+
 M3, M4, M4b, M5, M5p and M4bp are complete, now with **three seeds each for the M5p/M4bp pair**, the baseline's ECE
 is measured, and three exploratory probes have been run (sensor failures, gate floor, photometric dropout with
 held-out failures). The ablations say, for this setup: the camera accounts for the fog gain; camera-failure
