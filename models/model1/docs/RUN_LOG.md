@@ -741,6 +741,11 @@ read; it contains no gate-vs-no-gate endpoint.
   endpoint, now 6 degrees of freedom; 1.0 AP / 0.01 ECE smallest effect; the AP condition on a calibration gain).
 - Power, updated: about 80% for AP gaps of roughly **1.5 AP** or more (7 pairs, spread near 1 AP), from 1.7 with 6.
 
+**Evaluation code, 2026-11-26 morning:** `tools/analyze_gate.py` (tests: `tests/test_analyze_gate.py`, synthetic data) was
+written and committed while seed pair 444 was training, with no gate comparison opened. It applies the rule above, refuses
+to run until the extra queue reports `EXTRA_DONE failed_steps=0`, and fails on any missing pair or condition. The only
+real values it was pointed at: M5p seed 666's clean test_clear AP (79.41, one model, already seen), to check the parser.
+
 ---
 
 ## 2026-11-25: reliability-tracking sweep, results against the pre-registered rule
