@@ -726,6 +726,21 @@ Correction to the power statement above: with 6 pairs, an AP spread near 1 AP an
 about 80% power only for gaps of about **1.7 AP** or more (not 1.5), so a true gain between 1.0 and 1.7 AP will likely
 come out inconclusive. Both thresholds are judgment calls (the ungated model alone moved 0.74-1.85 AP between seeds).
 
+### Amendment 2, 2026-11-25 about 19:00 local: one more seed pair (777), 7 pairs in total (team request)
+
+Reason: there is time before the deadline. State when written: seed pair 333 is training (epoch ~5 of 80); the two-failure
+grid on **val** for seeds 666/111/222 has finished and its files are on disk, but **no gate-vs-no-gate number from it has
+been computed, summarised or opened** (assistant: confirmed; team: to confirm); no test_clear grid beyond the one-model
+smoke test and no result of seeds 333/444/555 exists. The reliability-tracking sweep (single-sensor, entry below) has been
+read; it contains no gate-vs-no-gate endpoint.
+
+- Add exactly one pair, **seed 777**, same code snapshot, configs, protocol and queue steps. **Final N = 7 pairs.** No
+  further seed is added or removed after this, whatever the results look like.
+- The primary endpoints are evaluated **once, on all 7 pairs**, after the 777 pair's test_clear grid is complete; the
+  6-seed test_clear numbers are not opened or reported before that. Rules are otherwise unchanged (97.5% paired t per
+  endpoint, now 6 degrees of freedom; 1.0 AP / 0.01 ECE smallest effect; the AP condition on a calibration gain).
+- Power, updated: about 80% for AP gaps of roughly **1.5 AP** or more (7 pairs, spread near 1 AP), from 1.7 with 6.
+
 ---
 
 ## 2026-11-25: reliability-tracking sweep, results against the pre-registered rule
