@@ -1,5 +1,8 @@
 """Statistics and the pre-registered decision rule of analyze_reliability_tracking.py, on hand-checkable data (no GPU)."""
 
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -65,6 +68,16 @@ def test_one_disagreeing_seed_prevents_tracks():
     good = run_chan(lambda s, rng: 0.85 - 0.8 * s + rng.normal(0, 0.03))
     flat = run_chan(lambda s, rng: 0.83 + rng.normal(0, 0.03))
     assert art.verdict([good, good, flat], 10.0)["verdict"] != "TRACKS"
+
+
+def test_condition_names_are_the_ones_the_run_script_writes():
+    """Regression: the analysis looked for '<channel>_1' while the script writes '<channel>_1.0', so every table was empty."""
+    script = (Path(__file__).resolve().parents[1] / "tools" / "run_reliability_tracking.sh").read_text()
+    sevs = re.search(r'SEVERITIES=\$\{SEVERITIES:-"([^"]+)"\}', script).group(1).split()
+    chans = re.search(r'CHANNELS=\$\{CHANNELS:-"([^"]+)"\}', script).group(1).split()
+    assert chans == art.CHANNELS and [float(s) for s in sevs] == art.SEVERITIES
+    for c in chans:
+        assert [art.condition_name(c, float(s)) for s in sevs] == [f"{c}_{s}" for s in sevs]
 
 
 def test_frame_recall_counts_matched_ground_truth_cars():

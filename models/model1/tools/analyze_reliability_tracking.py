@@ -120,7 +120,8 @@ def frame_recall(det_annos: list, gt_infos: list, iou_fn) -> dict:
 
 # ------------------------------------------------------------------------------------------------------ analysis
 def condition_name(chan: str, sev: float) -> str:
-    return "clean" if chan == "clean" else f"{chan}_{sev:g}"
+    """The name run_reliability_tracking.sh gives the files: the severity as written in its SEVERITIES list ('1.0', not '1')."""
+    return "clean" if chan == "clean" else f"{chan}_{float(sev)}"
 
 
 def analyse_channel(rel: dict, rec: dict, ap: dict, chan: str, key: str, sevs=SEVERITIES) -> dict:

@@ -728,6 +728,64 @@ come out inconclusive. Both thresholds are judgment calls (the ungated model alo
 
 ---
 
+## 2026-11-25: reliability-tracking sweep, results against the pre-registered rule
+
+Ran as planned: 186 evaluations (6 models x clean + 6 channels x 5 severities), clear val (781 frames), no failures, no
+Tracebacks, finished 17:27 local. Severity 0 had reproduced the clean run byte for byte in the launch smoke test.
+**One analysis bug, fixed after the runs:** the analysis looked for the strongest dose as `<channel>_1` while the run script
+writes `<channel>_1.0`, so its first output had empty tables (no number was shown). Only the file-name function changed
+(plus a regression test); statistics and rule are as pre-registered.
+
+**Verdicts** (own sensor's score; per-seed values in the order 111 / 222 / 666; AP drop = median over seeds, s=0 to s=1):
+
+| Channel | M5p (gate), primary | rho(r, s) | AUROC s=0.5 | AUROC s=1.0 | AP drop | M4bp (no gate), control |
+| --- | --- | --- | --- | --- | --- | --- |
+| cam_blur | **TRACKS** | -0.83 / -0.80 / -0.83 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.1 | TRACKS |
+| cam_occlusion | **TRACKS** | -0.95 / -0.95 / -0.95 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.1 | TRACKS |
+| cam_dark | **PARTIAL** | -0.54 / -0.46 / -0.53 | 0.51 / 0.55 / 0.50 | 0.88 / 0.93 / 0.84 | -1.3 | PARTIAL |
+| cam_haze | **PARTIAL** | -0.35 / -0.47 / -0.34 | 0.54 / 0.71 / 0.53 | 0.69 / 0.88 / 0.65 | 0.1 | PARTIAL |
+| lidar_sparse | **PARTIAL** (seed 666: AUROC s=0.5 0.79, needs 0.80) | -0.91 / -0.90 / -0.86 | 0.99 / 0.97 / 0.79 | 1.00 / 1.00 / 1.00 | 45.1 | TRACKS |
+| lidar_fog | **PARTIAL** (seed 666: AUROC s=0.5 0.51) | -0.86 / -0.85 / -0.63 | 0.93 / 0.93 / 0.51 | 1.00 / 1.00 / 0.98 | 59.9 | PARTIAL |
+
+No channel is BLIND under the rule, so no "blind spot" classification applies. PARTIAL results are not rounded up.
+
+**Lidar dose-response, M5p** (median r_lidar / moderate AP):
+
+| Channel, seed | s=0 | s=0.25 | s=0.5 | s=0.75 | s=1 |
+| --- | --- | --- | --- | --- | --- |
+| fog, 111 | 0.82 / 76.0 | 0.82 / 66.3 | 0.58 / 45.8 | 0.40 / 32.5 | 0.07 / 16.5 |
+| fog, 222 | 0.81 / 75.6 | 0.81 / 65.2 | 0.49 / 45.1 | 0.36 / 32.4 | 0.14 / 15.7 |
+| fog, 666 | 0.82 / 75.7 | 0.82 / 64.9 | 0.82 / 43.3 | 0.82 / 31.0 | 0.57 / 15.6 |
+| sparse, 111 | 0.82 / 76.0 | 0.78 / 70.4 | 0.11 / 57.9 | 0.01 / 44.8 | 0.00 / 31.4 |
+| sparse, 222 | 0.81 / 75.6 | 0.75 / 69.5 | 0.37 / 57.9 | 0.03 / 44.9 | 0.00 / 30.1 |
+| sparse, 666 | 0.82 / 75.7 | 0.82 / 70.3 | 0.79 / 59.2 | 0.08 / 45.6 | 0.00 / 30.5 |
+
+**Frame flagging (secondary): essentially absent.** Within one severity, the per-frame score barely relates to the frame's
+Car recall in M5p (Spearman at most 0.22 for lidar channels and near zero or slightly negative for camera channels; AUROC
+for "recall >= 0.5" 0.38-0.63). M4bp is similar (at most 0.36 / 0.64).
+
+How to read this. The first two points follow from the rule; the rest are observations made **after** seeing the data
+(exploratory, not pre-registered):
+- By the rule, the scores track camera blur and occlusion and only partly track dark, haze and both lidar failures.
+- The ungated M4bp tracks at least as well (it passes lidar_sparse, M5p does not): whatever tracking there is belongs to
+  the estimators, not to the gate.
+- **The tracked camera failures hardly hurt.** For blur and occlusion the median AP drop is 1.1 (3.8 in seed 666) in these
+  camera-augmented models. The harmful failures here are the lidar ones.
+- **The lidar score reacts late.** At fog s=0.25 every M5p seed has already lost about 10-11 AP while its median r_lidar has
+  not moved; seed 666 loses 32 AP at s=0.5 with the median unchanged. For sparse lidar at s=0.25, 5-6 AP are lost with a
+  median shift of 0.00-0.06. As an early warning this fails at mild and, for one seed, moderate doses.
+- AUROC 1.00 on camera channels is a low bar: on clean frames r_cam is nearly constant, so any shift separates the two sets.
+  Together with the absent frame flagging, the score looks like a detector of some corruption types, not an estimate of how
+  well the detector is doing on a frame.
+- Cross-sensor correlation is 0.00 (each score ignores the other sensor), as the per-stream design implies.
+- Limits: val only, synthetic corruptions (fog is a lidar-only physical simulation), one checkpoint per seed, three seeds;
+  nothing here measures forecasting or lead time.
+
+Evidence: `run_logs/2026-11-25_reliability_tracking/` (per-condition logs, ECE json, reliability jsonl, raw predictions,
+`rt.md` / `rt.json`, scripts, `MANIFEST.sha256`).
+
+---
+
 ## Status after these runs
 
 M3, M4, M4b, M5, M5p and M4bp are complete, now with **three seeds each for the M5p/M4bp pair**, the baseline's ECE
