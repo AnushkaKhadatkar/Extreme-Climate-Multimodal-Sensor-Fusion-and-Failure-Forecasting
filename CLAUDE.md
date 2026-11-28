@@ -70,17 +70,15 @@ complete camera archive. `baseline/data/kitti_source/` can be deleted afterwards
 
 ## Current state (update this)
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-27_
 
-- **Model 1, running now (2026-11-25 to about 2026-11-27 evening), branch `model1/reliability-tracking`:** advisor's hint:
-  check whether the reliability scores track degradation, then test the gate with two sensors degraded. **Tracking sweep
-  done:** by the pre-registered rule M5p's scores track camera blur and occlusion, only partly track dark, haze, sparse
-  lidar and lidar fog; the lidar score reacts late and no score flags individual failed frames; the no-gate model tracks at
-  least as well. **Gate comparison in progress:** 7 seed pairs (666 111 222 333 444 555 777), containers `m1-queue` and
-  `m1-queue-extra` running from `queue_snapshot_5d52b48` next to the checkout (do not edit or delete it, and do not use
-  the GPU). **Do not open `output/two_failure/` until `queue_extra.log` says `EXTRA_DONE`;** then run
-  `tools/analyze_gate.py`. Rules: `models/model1/docs/RUN_LOG.md`; summary for the team:
-  `models/model1/docs/EVIDENCE_SHEET.md`.
+- **Model 1, advisor's follow-up done (2026-11-25 to 27), branch `model1/reliability-tracking`; nothing is running.**
+  *Tracking:* by the pre-registered rule M5p's reliability scores track camera blur and occlusion, only partly track
+  dark, haze, sparse lidar and lidar fog; the lidar score reacts late, no score flags individual failed frames, and the
+  no-gate model tracks at least as well. *Gate with two sensors degraded, 7 seed pairs, test_clear:* AP +0.59
+  [-0.13, +1.32] and ECE +0.0043 [-0.0025, +0.0112] in the gate's favour, **both inconclusive**; AP falls to about 27 and
+  ECE is about 0.13 with or without the gate (target 0.05). Not measured: lead time, recovery time. The thesis wording is
+  the team's decision. Results: `models/model1/docs/RUN_LOG.md`; summary: `models/model1/docs/EVIDENCE_SHEET.md`.
 
 - **Model 1 (Sarvesh and Anushka):** trained and evaluated on the 5090 (fp32; the committed `USE_AMP: True` goes NaN).
   M4 (lidar-only) and M5 (lidar + RGB, gated), one seed each: moderate AP 74.57 / 70.97 / 44.09 and 77.70 / 76.89 / 67.85

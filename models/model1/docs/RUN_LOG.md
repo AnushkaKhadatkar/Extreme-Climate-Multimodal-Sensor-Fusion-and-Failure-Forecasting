@@ -806,11 +806,67 @@ Evidence: `run_logs/2026-11-25_reliability_tracking/` (per-condition logs, ECE j
 
 ---
 
+## 2026-11-27: the gate with two sensors degraded, 7 seed pairs, against the pre-registered rule
+
+**Runs.** Seed pairs 333, 444, 555 and 777 trained and evaluated (80 epochs, fp32, no NaN, no Traceback, exit 0); gate on
+with floor 0.1 for M5p and off for M4bp, as logged at each start. Two-failure grid on val and test_clear for all 7 pairs:
+126 conditions per split, all with the required 781 / 1847 frames, no failures. The last run ended 18:17 local; the machine
+had not rebooted. The primary analysis was run **once**, on all 7 pairs, with `tools/analyze_gate.py` unchanged since the
+commit made before any gate result was opened (`8bd3f12`). The assistant opened no gate comparison before that; the team
+was asked not to open `output/two_failure/` and no confirmation either way is recorded.
+
+**Primary endpoints** (test_clear, mean over the 8 two-failure conditions per pair; positive = the gate is better):
+
+| Endpoint | mean gap | 97.5% interval | smallest effect | verdict |
+| --- | --- | --- | --- | --- |
+| AP, M5p minus M4bp | +0.59 | [-0.13, +1.32] | 1.0 | **INCONCLUSIVE** |
+| ECE, M4bp minus M5p | +0.0043 | [-0.0025, +0.0112] | 0.01 | **INCONCLUSIVE** |
+
+| Seed pair | 666 | 111 | 222 | 333 | 444 | 555 | 777 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AP gap | +0.43 | +0.55 | +1.63 | +0.84 | +0.34 | +0.87 | -0.50 |
+| ECE gap | +0.0071 | +0.0114 | +0.0044 | +0.0044 | +0.0016 | +0.0089 | -0.0074 |
+
+What the verdict means: neither interval excludes zero and neither mean gap reaches the smallest effect we said we would
+claim. It is **not** evidence that the gate does nothing: both intervals still contain the smallest effect (1.0 AP,
+0.01 ECE). At this confidence, under these failures, AP gains above about 1.3 and ECE gains above about 0.011 lie outside
+the intervals. The pair-to-pair spread of the AP gap (standard deviation about 0.65) was smaller than the 1 AP assumed in
+planning.
+
+**Absolute level, two sensors degraded** (descriptive; the first measurement of the thesis metric's condition; test_clear,
+mean over the 8 conditions per seed, then mean (range) over 7 seeds):
+
+| Model | clean AP / ECE | two failures AP | two failures ECE |
+| --- | --- | --- | --- |
+| M5p (gate) | 78.0 / 0.167 | 27.39 (26.16-28.05) | 0.1295 (0.1230-0.1364) |
+| M4bp (no gate) | 77.8 / 0.170 | 26.79 (25.73-28.00) | 0.1338 (0.1284-0.1404) |
+
+Neither model is near the 0.05 target; the lowest single condition and seed is 0.077. ECE is **lower** under two failures
+than on clean frames while AP falls by about two thirds, so a lower ECE here does not mean a better detector; read ECE only
+next to AP (the cause was not checked).
+
+**Secondary, descriptive only, no verdict** (full tables in `gate.md`):
+- Per condition on test_clear the mean AP gap runs from -0.00 to +1.50 and the mean ECE gap from -0.0067 to +0.0236. The
+  largest (sparse lidar with strong blur, AP +1.50, positive in 7/7 pairs; fog with strong blur, ECE +0.024, 7/7) were
+  picked out **after** seeing 16 comparisons and occur where AP is only about 8-15; they are leads, not findings.
+- Val grid: AP gap -0.50 to +1.24, ECE gap -0.011 to +0.028 per condition.
+- Real STF splits, 7 pairs: AP gap +0.25 / +0.58 / +0.35 (clear / light / dense fog), ECE gap +0.0027 / +0.0003 /
+  +0.0050. With 3 pairs the AP gap had been +1.01 / +0.95 / +0.41.
+
+**Limits.** Synthetic failures (the fog is a physical simulation of the lidar only; the camera failures are ours); two
+severities; one architecture; fp32; test_clear had been used for earlier comparisons (never for selection); the ECE
+definition of `tools/eval_calibration.py`. No stability claim is made from the spread across seeds (advisor).
+
+Evidence: `run_logs/2026-11-27_two_failure_gate/` (grid logs, ECE json, reliability jsonl, raw predictions, queue and
+training logs, TensorBoard, best and last checkpoints of the 8 new runs, scripts and configs, `MANIFEST.sha256`).
+
+---
+
 ## Status after these runs
 
-**Update 2026-11-26:** the paragraphs below describe 2026-11-16. Since then the reliability-tracking sweep is done (entry
-above), and seven seed pairs of the two-failure gate comparison are running (finish expected about 2026-11-27 evening).
-Summary for the team: `EVIDENCE_SHEET.md`.
+**Update 2026-11-27:** the paragraphs below describe 2026-11-16. Since then: the reliability-tracking sweep and the
+7-pair two-failure gate comparison are done (entries above). Nothing is running. Not measured: failure lead time, recovery
+time, a physically grounded camera failure channel. Summary for the team: `EVIDENCE_SHEET.md`.
 
 M3, M4, M4b, M5, M5p and M4bp are complete, now with **three seeds each for the M5p/M4bp pair**, the baseline's ECE
 is measured, and three exploratory probes have been run (sensor failures, gate floor, photometric dropout with

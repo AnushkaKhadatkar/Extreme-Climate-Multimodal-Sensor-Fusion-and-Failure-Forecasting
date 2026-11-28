@@ -1,6 +1,6 @@
 # Model 1: evidence sheet for the team analysis
 
-Status 2026-11-26. This sheet lists what the runs support and what they do not. It does not choose a direction. Every
+Status 2026-11-27, all planned runs finished. This sheet lists what the runs support and what they do not. It does not choose a direction. Every
 number comes from `RUN_LOG.md`, where the full tables, caveats and log locations are. AP = Car 3D AP, moderate, R40,
 IoU 0.5. ECE = expected calibration error (lower is better; the thesis target is below 0.05 with two sensors degraded).
 
@@ -29,19 +29,29 @@ IoU 0.5. ECE = expected calibration error (lower is better; the thesis target is
   frame's recall (rank correlation at most 0.22 in the gated model).
 - **"Tracking comes from the gate."** The no-gate model tracks at least as well.
 - **"The gate makes the model more stable across seeds."** The advisor said three seeds cannot support this.
-- **"The gate improves accuracy or calibration."** With three seeds the advantage did not reproduce (AP gap, gate minus no
-  gate: +1.01 / +0.95 / +0.41 on average, with seed-to-seed spreads of 0.88 / 0.62 / 0.95). See section 4.
+- **"The gate improves accuracy or calibration."** Not shown: on real splits with three seeds the AP gap was +1.01 / +0.95 /
+  +0.41 (seed-to-seed spreads 0.88 / 0.62 / 0.95), and the pre-registered seven-pair test is inconclusive. See section 4.
 
-## 4. Pending: does the gate help when both sensors are degraded?
+## 4. Does the gate help when both sensors are degraded? Inconclusive
 
-Seven seed pairs, eight combined failures, on the clear test split. Expected about the evening of 2026-11-27. **Nobody
-should open the two-failure results before then.** The rule, fixed in advance:
+Seven seed pairs, eight combined synthetic failures, clear test split. Rule fixed in advance: "helps" or "hurts" needs a
+97.5% interval that excludes zero **and** a mean gap of at least 1 AP (or 0.01 ECE).
 
-- Two measures: AP and ECE, each averaged over the eight conditions, one value per seed pair, 97.5% interval.
-- "Helps" or "hurts": the interval excludes zero **and** the mean gap is at least 1 AP (or 0.01 ECE).
-- Better ECE counts as a success only if the gated model is not more than 1 AP worse.
-- Otherwise: inconclusive. The design can reliably detect AP gaps of about 1.5 or more, so "inconclusive" does not mean
-  "no effect".
+| Measure (positive = gate better) | Mean gap | 97.5% interval | Verdict |
+| --- | --- | --- | --- |
+| AP | +0.59 | -0.13 to +1.32 | **Inconclusive** |
+| ECE | +0.0043 | -0.0025 to +0.0112 | **Inconclusive** |
+
+- **Can say:** no gate advantage was shown with seven seed pairs. Under these failures, gains above about 1.3 AP or 0.011
+  ECE fall outside the intervals.
+- **Cannot say:** that the gate has no effect (both intervals still contain 1 AP and 0.01 ECE), or that it helps because
+  6 of 7 pairs were positive.
+- **The larger result:** with two sensors degraded, AP falls from about 78 to about 27 and ECE is about 0.13 with or
+  without the gate, far from the 0.05 target. ECE is lower here than on clean frames while detection collapses, so ECE
+  must be read next to AP.
+- Some single conditions favour the gate in all 7 pairs, but they were picked out after seeing 16 comparisons. Treat them
+  as leads only.
+- On the real fog splits, seven pairs give a smaller AP gap (+0.25 / +0.58 / +0.35) than the first three pairs did.
 
 ## 5. Not tested
 
@@ -56,7 +66,7 @@ should open the two-failure results before then.** The rule, fixed in advance:
 
 1. Which claims in section 1 belong in the headline, and with which limits?
 2. Can "the scores respond to degradation" be called monitoring, given section 3? What exactly would the monitor cover?
-3. How will each possible gate verdict (helps, hurts, trade-off, inconclusive) be reported? Agree this before it arrives.
+3. How should the inconclusive gate result be worded, so that it claims neither a benefit nor "no effect"?
 4. Which items in section 5 are stated as limitations, and which, if any, are worth doing before 2 December?
 5. What result would change your conclusion?
 
