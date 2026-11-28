@@ -91,7 +91,14 @@ functions.
    bottom z = −1.78 m) on the fused map (projected back to 512 channels).
    Sigmoid scores are the confidences used for ECE.
 
-`FUSION.USE_CAMERA: False` skips 2–5: the lidar-only ablation.
+`FUSION.USE_CAMERA: False` skips 2–5: the lidar-only ablation (M4).
+
+`FUSION.GATE_ENABLED: False` (default True) is the camera-without-gate ablation (M4b,
+`configs/model1_lidar_rgb_nogate.yaml`): the reliability scores are still estimated, trained and logged, but enter
+the attention bias as r = 1 (invalid-pixel masking stays). Everything else, including the auxiliary heads,
+the reliability loss and modality dropout, is unchanged, so M4 -> M4b isolates the camera and M4b -> M5 isolates the
+gate. Tested in `tests/test_model_forward.py` (with the gate off the camera attention weight does not depend on r;
+with it on, it does).
 
 ## 4. Training the gate without weather data (protocol decision)
 
@@ -120,6 +127,18 @@ signals.
 
 If it turns out to need weather-shaped perturbations to work, that is a finding
 to report, not a silent change.
+
+**Variant with photometric camera dropout (M5p / M4bp), a recorded deviation.** The sensor-failure probes found that
+the camera reliability score reacts to a dead or occluded camera (what the dropout above produces) but not to a
+darkened or blurred one, so a gate cannot protect against those. The `*_photo` configs add two generic camera modes
+to the dropout, `dark` (brightness x 0.03-0.5) and `blur` (Gaussian sigma 3-30 px), with `keep_cam` left at 1 so the
+reliability target still comes from the camera head's own loss on that frame and never from a corruption label. They
+are generic photometric degradations, not simulations of fog, snow or icing, but a heavy blur is lens-fog-like, which is
+why this is recorded as a deviation and kept as a separate variant: the main M5 results stay as they are. To keep the
+comparison honest, evaluation includes failure families that are never trained on (`cam_haze`, `cam_motion_blur`,
+`cam_color_cast` in `tools/eval_corruptions.py`), and M5p (gate, floor 0.1) is compared with M4bp (no gate, same
+dropout) so an effect of the augmentation alone is not credited to the gate. Scores on the in-family failures (dark,
+isotropic blur) are partly teaching to the test and are reported as such.
 
 ## 5. Metrics
 
