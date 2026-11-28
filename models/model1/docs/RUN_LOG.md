@@ -812,7 +812,8 @@ Evidence: `run_logs/2026-11-25_reliability_tracking/` (per-condition logs, ECE j
 with floor 0.1 for M5p and off for M4bp, as logged at each start. Two-failure grid on val and test_clear for all 7 pairs:
 126 conditions per split, all with the required 781 / 1847 frames, no failures. The last run ended 18:17 local; the machine
 had not rebooted. The primary analysis was run **once**, on all 7 pairs, with `tools/analyze_gate.py` unchanged since the
-commit made before any gate result was opened (`8bd3f12`). The assistant opened no gate comparison before that; the team
+commit made before any gate result was opened (`2e257fd`, originally `8bd3f12`; see "Commit identifiers" below). The
+assistant opened no gate comparison before that; the team
 was asked not to open `output/two_failure/` and no confirmation either way is recorded.
 
 **Primary endpoints** (test_clear, mean over the 8 two-failure conditions per pair; positive = the gate is better):
@@ -859,6 +860,28 @@ definition of `tools/eval_calibration.py`. No stability claim is made from the s
 
 Evidence: `run_logs/2026-11-27_two_failure_gate/` (grid logs, ECE json, reliability jsonl, raw predictions, queue and
 training logs, TensorBoard, best and last checkpoints of the 8 new runs, scripts and configs, `MANIFEST.sha256`).
+
+---
+
+## Commit identifiers (2026-11-27)
+
+Before the first push, the nine local commits of 2026-11-25 to 27 had their author reassigned to follow the team's split
+(Sarvesh: code and tools; Anushka: results and documentation). File contents, messages and both timestamps were not
+changed; only the identifiers differ. The original commits are kept in the local branch
+`backup/reliability-tracking-original`. The queue's frozen snapshot folder is named after the original `5d52b48`.
+The dates below are the committing machine's clock; nothing was published to GitHub before this push.
+
+| Original | Pushed as | Local time | What it fixed in place |
+| --- | --- | --- | --- |
+| 33f126b | d28636a | 11-25 14:00 | tracking tools and plan, before any tracking result |
+| b6afda4 | 1b1b5d0 | 11-25 14:13 | schedules and metrics (tools only) |
+| 5d52b48 | 1c69309 | 11-25 15:04 | two-failure plan, rule and queue, before running |
+| b093e01 | c525c45 | 11-25 15:22 | amendment 1 (smallest effect) |
+| 77dec13 | 6c7965b | 11-25 17:56 | tracking results |
+| 2f632e8 | e0d52e8 | 11-25 18:59 | amendment 2 (seed 777) |
+| 8bd3f12 | 2e257fd | 11-26 09:05 | gate evaluation code, before any gate result was opened |
+| f40b2c5 | b897271 | 11-26 09:07 | evidence sheet and figure |
+| 00809c8 | c9cd581 | 11-27 20:08 | gate result |
 
 ---
 
