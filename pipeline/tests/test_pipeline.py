@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import download     # noqa: E402
 import run          # noqa: E402
 import upload       # noqa: E402
 import warehouse    # noqa: E402
@@ -108,6 +109,40 @@ def test_compare_finds_missing_and_wrong_sizes_and_ignores_extras():
     expected = {"a": (1, None, None), "b": (2, None, None), "c": (3, None, None)}
     res = upload.compare(expected, {"a": 1, "b": 99, "folder": 0})
     assert res == {"expected": 3, "ok": 1, "missing": ["c"], "wrong_size": ["b"]}
+
+
+def test_download_presets_and_unknown_groups():
+    assert download.selected_sources(["train"]) == ["kitti_format", "camera_png", "baseline_checkpoint", "environment"]
+    assert set(download.selected_sources(["all"])) == {n for n, *_ in warehouse.SOURCES}   # nothing stored is unreachable
+    assert set(upload.ORDER) == {n for n, *_ in warehouse.SOURCES} | {"tables"}
+    with pytest.raises(SystemExit):
+        download.selected_sources(["everything"])
+
+
+def test_download_restores_the_same_layout_elsewhere(tmp_path):
+    here = download.local_root("camera_png", None)
+    there = download.local_root("camera_png", tmp_path)
+    assert there == tmp_path / here.relative_to(warehouse.BASE)
+
+
+def test_download_command_with_token_and_with_sign_in(tmp_path):
+    cmd = download.azcopy_download("azcopy", "https://a/c", "SIG", "environment", tmp_path)
+    assert cmd[1:4] == ["sync", "https://a/c/environment?SIG", str(tmp_path)] and "--delete-destination=false" in cmd
+    assert download.azcopy_download("azcopy", "https://a/c", "", "code", tmp_path)[2] == "https://a/c/code"
+
+
+def test_download_verification_catches_every_kind_of_damage(tmp_path, monkeypatch):
+    root = tmp_path / "code"
+    root.mkdir()
+    monkeypatch.setattr(download, "local_root", lambda name, dest: root)
+    import hashlib
+    good = hashlib.sha256(b"abc").hexdigest()
+    for name, content in [("ok", b"abc"), ("short", b"a"), ("changed", b"xyz")]:
+        (root / name).write_bytes(content)
+    rows = [("code", f"code/{n}", 3, good) for n in ("ok", "short", "changed", "gone")] + [("raw_camera", "raw/x", 1, good)]
+    res = download.verify(["code"], rows, None)
+    assert res == {"ok": ["code/ok"], "missing": ["code/gone"], "wrong_size": ["code/short"], "wrong_content": ["code/changed"]}
+    assert download.verify(["code"], rows, None, full=False)["wrong_content"] == []
 
 
 def test_pipeline_only_uploads_when_asked():

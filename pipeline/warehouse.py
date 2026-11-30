@@ -37,8 +37,12 @@ TEST_SPLITS = ["test_clear", "test_light_fog", "test_dense_fog"]
 SOURCES = [
     ("raw_camera", REPO / "data" / "stf", "raw/stf", ()),
     ("camera_png", IMAGES, "processed/model1/image_2", ()),
-    ("kitti_format", KITTI, "processed/kitti_format", ("training/image_2/",)),   # blank placeholder images
+    ("kitti_format", KITTI, "processed/kitti_format", ()),   # includes the blank placeholder images the baseline expects
     ("run_logs", BASE / "run_logs", "results/run_logs", ()),
+    # What a teammate would otherwise have to rebuild or ask for.
+    ("baseline_checkpoint", BASE / "baseline_checkpoint", "checkpoints/baseline", ()),
+    ("environment", BASE / "team_bundle" / "environment", "environment", ()),   # docker save of both images
+    ("code", BASE / "team_bundle" / "code", "code", ()),                        # git archive of the repository
 ]
 
 # (config folder) -> (model, uses camera, gate on, camera-failure augmentation)
@@ -351,6 +355,10 @@ def check() -> int:
         expect("raw camera archive parts", one("SELECT count(*) FROM dim_file WHERE blob_path LIKE 'raw/stf/cam_stereo_left/%'"), 26)
         expect("camera PNGs", one("SELECT count(*) FROM dim_file WHERE source='camera_png' AND blob_path LIKE '%.png'"), FRAMES)
         expect("lidar scans", one("SELECT count(*) FROM dim_file WHERE blob_path LIKE 'processed/kitti_format/training/velodyne/%'"), FRAMES)
+        expect("baseline placeholder images",
+               one("SELECT count(*) FROM dim_file WHERE blob_path LIKE 'processed/kitti_format/training/image_2/%'"), FRAMES)
+        expect("environment, code and baseline checkpoint stored",
+               one("SELECT count(DISTINCT source) FROM dim_file WHERE source IN ('environment', 'code', 'baseline_checkpoint')"), 3)
         expect("duplicate blob paths", one("SELECT count(*) - count(DISTINCT blob_path) FROM dim_file"), 0)
     print("ALL CHECKS PASSED" if not failures else f"{len(failures)} CHECK(S) FAILED")
     return 1 if failures else 0

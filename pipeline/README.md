@@ -57,6 +57,53 @@ From the repository root, with `py` = `..\.venv-pipeline\Scripts\python.exe`:
 
 An interrupted upload resumes when the same command is run again. Logs: `data/warehouse/logs/`.
 
+## For teammates: get everything and start working
+
+You need: Windows with an NVIDIA GPU (for training), Python 3.10+, git, Docker Desktop, about 60 GB of free disk for the
+`train` download plus the loaded images.
+
+1. The storage owner gives you access: **Storage Blob Data Reader** on the storage account (Access control (IAM)), or a
+   read-only token sent privately.
+2. `git clone` this repository into a folder of its own, e.g. `C:\work\stf-repo`.
+3. Create `..\.env` (next to the checkout, never inside it):
+
+```
+AZURE_STORAGE_ACCOUNT=stfdata298a
+AZURE_STORAGE_CONTAINER=stf
+# only if you were given a token; without it azcopy asks you to sign in
+AZURE_STORAGE_SAS=""
+```
+
+4. From the repository root:
+
+```
+powershell -ExecutionPolicy Bypass -File pipeline\get_data.ps1
+```
+
+It installs the download tools, fetches the data, Docker images and baseline checkpoint into the folders the code expects,
+checks every file's SHA-256 and loads the images. If it stops, run it again.
+
+5. Build the Model 1 data volume and run its tests (a few minutes; it creates the index files in the volume itself):
+
+```
+powershell -File models\model1\docker\run_model1_docker.ps1
+```
+
+| Group (`-Get`) | Contents |
+| --- | --- |
+| `train` (default) | `processed`, `checkpoint`, `environment` |
+| `processed` | converted lidar, labels, calibration, splits, index files; real camera images |
+| `checkpoint` | the reproduced baseline's checkpoint (`baseline_checkpoint/` next to the checkout) |
+| `environment` | both Docker images (built on an RTX 5090 stack: CUDA 12.8, PyTorch 2.7.1) |
+| `results` | run logs, results and best/last checkpoints, to `run_logs/` next to the checkout |
+| `code` | a snapshot of the repository (git is the live copy) |
+| `raw` | the raw left-camera archive; only needed to redo the image processing |
+
+**Download once.** Azure bills the storage owner for downloads beyond 100 GB a month.
+
+**Not stored anywhere here:** radar, gated and thermal camera data, the right camera, weather-station and road-friction
+readings, and the original lidar, label and calibration files. A model that needs them must get them from the STF source.
+
 ## Tables
 
 | Table | One row per | Key columns |

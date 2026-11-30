@@ -28,7 +28,7 @@ from warehouse import BASE, OUT, SOURCES, TABLES, read_env, sha256
 
 AZCOPY = BASE / ".tools" / "azcopy" / "azcopy.exe"
 # Small and essential first, the raw archive last: queries work against Azure long before the big files finish.
-ORDER = ["tables", "kitti_format", "camera_png", "run_logs", "raw_camera"]
+ORDER = ["tables", "code", "baseline_checkpoint", "kitti_format", "camera_png", "run_logs", "environment", "raw_camera"]
 
 
 def settings(env: dict) -> tuple:
