@@ -4,6 +4,12 @@ This repo is a two-person capstone (Dipin and Rohil). Claude Code loads this fil
 automatically. Keep it short and current: **update the "Current state" section
 whenever a task lands, a branch merges, or a run starts or finishes.**
 
+## Need data? Read `DATA_GUIDE.md` first
+
+The processed data, Docker images, checkpoints and run logs are in Azure. `DATA_GUIDE.md` says what is there, what is not,
+and how to fetch only what a task needs. Do not rebuild processed data from raw files, check sizes with `--plan` before
+downloading, and never print or commit the access token.
+
 ## Read first, in this order
 
 1. `context.md`: project thesis, protocol invariants (§6) and working rules (§10).

@@ -389,9 +389,22 @@ def azure_connection():
     return con
 
 
-def query(sql: str, azure: bool) -> None:
+def local_connection():
+    """The built warehouse if there is one, otherwise views over downloaded Parquet tables (a teammate's checkout)."""
     import duckdb
-    con = azure_connection() if azure else duckdb.connect(str(DB), read_only=True)
+    if DB.exists():
+        return duckdb.connect(str(DB), read_only=True)
+    found = sorted(p for p in TABLES.glob("*/*.parquet"))
+    if not found:
+        raise SystemExit("no tables on this machine: run 'python pipeline/download.py' (fetches them), or use --azure")
+    con = duckdb.connect()
+    for p in found:
+        con.execute(f"CREATE VIEW {p.parent.name} AS SELECT * FROM read_parquet('{p.as_posix()}')")
+    return con
+
+
+def query(sql: str, azure: bool) -> None:
+    con = azure_connection() if azure else local_connection()
     con.sql(sql).show(max_rows=200, max_width=200)
 
 

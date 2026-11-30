@@ -145,6 +145,59 @@ def test_download_verification_catches_every_kind_of_damage(tmp_path, monkeypatc
     assert download.verify(["code"], rows, None, full=False)["wrong_content"] == []
 
 
+def small_catalog():
+    frames = {"000001": "val", "000002": "train"}
+    rows = [(src, pat.format(i), 10, "x") for i in frames for src, pat in download.FRAME_FILES.values()]
+    rows += [("kitti_format", download.SPLIT_FILES + "val.txt", 1, "x"),
+             ("run_logs", "results/run_logs/2026-11-14_M5/a.log", 1, "x"), ("run_logs", "results/run_logs/other/b.log", 1, "x")]
+    return rows, frames
+
+
+def test_select_by_split_type_and_frame():
+    rows, frames = small_catalog()
+    got = [r[1] for r in download.select(rows, frames, splits=["val"], types=["lidar", "image"])]
+    assert got == ["processed/kitti_format/ImageSets/val.txt", "processed/kitti_format/training/velodyne/000001.bin",
+                   "processed/model1/image_2/000001.png"]
+    assert len(download.select(rows, frames, frame_ids=["000002"])) == 5                       # four files + split list
+    assert len(download.select(rows, frames, types=["label"])) == 3                            # every frame's label
+    assert [r[1] for r in download.select(rows, frames, match=["results/run_logs/2026-11-14_*"])] == \
+        ["results/run_logs/2026-11-14_M5/a.log"]
+
+
+@pytest.mark.parametrize("kw", [dict(splits=["test"]), dict(types=["radar"]), dict(frame_ids=["1"]), dict(match=["nope/*"])])
+def test_select_refuses_typos(kw):
+    rows, frames = small_catalog()
+    with pytest.raises(SystemExit):
+        download.select(rows, frames, **kw)
+
+
+def test_frame_ids_from_a_file(tmp_path):
+    p = tmp_path / "ids.txt"
+    p.write_text("000001\n000002\n")
+    assert download.read_ids([f"@{p}", "000003"]) == ["000001", "000002", "000003"]
+
+
+def test_picked_files_are_moved_to_their_place(tmp_path):
+    rows = [("baseline_checkpoint", "checkpoints/baseline/c.pth", 3, "x"),
+            ("kitti_format", "processed/kitti_format/training/label_2/000001.txt", 3, "x")]
+    staging, dest = tmp_path / "staging", tmp_path / "dest"
+    for got in ("baseline_checkpoint/baseline/c.pth", "kitti_format/kitti_format/training/label_2/000001.txt"):
+        (staging / got).parent.mkdir(parents=True, exist_ok=True)
+        (staging / got).write_bytes(b"abc")                       # the layout azcopy produces with --list-of-files
+    download.place(rows, staging, dest)
+    assert (download.local_root("baseline_checkpoint", dest) / "c.pth").read_bytes() == b"abc"
+    assert (download.local_root("kitti_format", dest) / "training" / "label_2" / "000001.txt").exists()
+
+
+def test_queries_work_from_downloaded_tables_without_a_built_warehouse(tmp_path, monkeypatch):
+    duckdb = pytest.importorskip("duckdb")
+    (tmp_path / "tables" / "dim_split").mkdir(parents=True)
+    duckdb.connect().execute(f"COPY (SELECT 'val' AS split) TO '{(tmp_path / 'tables' / 'dim_split' / 'dim_split.parquet').as_posix()}' (FORMAT parquet)")
+    monkeypatch.setattr(warehouse, "DB", tmp_path / "none.duckdb")
+    monkeypatch.setattr(warehouse, "TABLES", tmp_path / "tables")
+    assert warehouse.local_connection().execute("SELECT * FROM dim_split").fetchall() == [("val",)]
+
+
 def test_pipeline_only_uploads_when_asked():
     names = [n for n, _ in run.stages(upload=False)]
     assert names == ["sources", "catalog", "build", "check", "upload_plan"]

@@ -59,6 +59,8 @@ An interrupted upload resumes when the same command is run again. Logs: `data/wa
 
 ## For teammates: get everything and start working
 
+What is stored, how to fetch only specific data, file formats and table columns: **[`DATA_GUIDE.md`](../DATA_GUIDE.md)**.
+
 You need: Windows with an NVIDIA GPU (for training), Python 3.10+, git, Docker Desktop, about 60 GB of free disk for the
 `train` download plus the loaded images.
 
